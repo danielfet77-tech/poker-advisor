@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Poker Advisor</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #09090b;
+  --s1: #111114;
+  --s2: #18181d;
+  --s3: #1e1e24;
+  --border: #26262f;
+  --gold: #d4a040;
+  --gold2: #f0be55;
+  --red: #d45555;
+  --green: #48a868;
+  --blue: #4a80d4;
+  --purple: #8b5cf6;
+  --text: #e0e0ec;
+  --muted: #55556a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px 11px;
+  border-bottom: 1px solid var(--border);
+  background: var(--s1);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.25rem;
+  letter-spacing: 4px;
+  color: var(--gold2);
+}
+.speed-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.55rem;
+  color: var(--green);
+  background: rgba(72,168,104,0.1);
+  border: 1px solid rgba(72,168,104,0.2);
+  border-radius: 20px;
+  padding: 3px 9px;
+  letter-spacing: 1px;
+}
+
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  gap: 12px;
+}
+
+/* MODE TABS */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mode-tab {
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 10px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mode-tab:active { transform: scale(0.97); }
+.mode-tab.active {
+  border-color: var(--gold);
+  background: rgba(212,160,64,0.08);
+}
+.mode-tab.active.tournament {
+  border-color: var(--purple);
+  background: rgba(139,92,246,0.08);
+}
+.tab-icon { font-size: 1.3rem; }
+.tab-label {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 0.85rem;
+  letter-spacing: 2px;
+  color: var(--muted);
+}
+.mode-tab.active .tab-label { color: var(--gold2); }
+.mode-tab.active.tournament .tab-label { color: #a78bfa; }
+.tab-sub {
+  font-size: 0.62rem;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+/* CAMERA */
+.cam-btn {
+  border: none;
+  border-radius: 14px;
+  color: #09090b;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.35rem;
+  letter-spacing: 3px;
+  padding: 17px;
+  cursor: pointer;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: all 0.15s;
+}
+.cam-btn.hand {
+  background: linear-gradient(135deg, #b88030, var(--gold2));
+  box-shadow: 0 4px 20px rgba(212,160,64,0.3);
+}
+.cam-btn.tournament {
+  background: linear-gradient(135deg, #6d28d9, #a78bfa);
+  box-shadow: 0 4px 20px rgba(139,92,246,0.3);
+  color: white;
+}
+.cam-btn:active { transform: scale(0.97); }
+.cam-btn:disabled { opacity: 0.4; }
+
+#fileInput { display: none; }
+
+/* PREVIEW */
+.preview-wrap {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  display: none;
+}
+.preview-wrap.visible { display: block; }
+#previewImg {
+  width: 100%;
+  max-height: 200px;
+  object-fit: cover;
+  display: block;
+}
+.preview-overlay {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+}
+.pbtn {
+  background: rgba(0,0,0,0.75);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 0.7rem;
+  padding: 5px 11px;
+  cursor: pointer;
+  font-family: 'JetBrains Mono', monospace;
+}
+.pbtn.go {
+  background: rgba(212,160,64,0.88);
+  color: #09090b;
+  font-weight: 700;
+  border-color: var(--gold2);
+}
+.pbtn.go.tournament {
+  background: rgba(139,92,246,0.88);
+  color: white;
+  border-color: #a78bfa;
+}
+.pbtn:active { opacity: 0.7; }
+
+/* RESULT AREA */
+.result-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.idle-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 0;
+  color: var(--muted);
+  text-align: center;
+}
+.idle-suit { font-size: 2.5rem; opacity: 0.1; }
+.idle-msg { font-size: 0.78rem; line-height: 1.7; }
+
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 28px 0;
+}
+.spinner {
+  width: 42px; height: 42px;
+  border: 3px solid var(--border);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+}
+.spinner.tournament { border-top-color: #a78bfa; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-txt {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--muted);
+  letter-spacing: 2px;
+  animation: blink 1.2s ease infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ── HAND RESULT ── */
+.hand-card {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  animation: up 0.25s ease;
+}
+@keyframes up { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+.action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 16px 13px;
+  border-bottom: 1px solid var(--border);
+}
+.action-word {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.5rem;
+  letter-spacing: 4px;
+  line-height: 1;
+}
+.A-FOLD { color: var(--red); }
+.A-CALL { color: var(--blue); }
+.A-RAISE { color: var(--green); }
+.A-SHOVE { color: var(--gold2); }
+.A-CHECK { color: var(--text); }
+.A-BET { color: var(--green); }
+
+.conf-col { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.conf-lbl { font-family: 'JetBrains Mono', monospace; font-size: 0.53rem; color: var(--muted); letter-spacing: 1px; }
+.conf-bar { width: 80px; height: 4px; background: var(--s2); border-radius: 3px; overflow: hidden; }
+.conf-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold2)); }
+.conf-num { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--gold2); font-weight: 600; }
+
+.card-body { padding: 13px 15px; display: flex; flex-direction: column; gap: 11px; }
+
+.reasoning { font-size: 0.86rem; line-height: 1.65; color: #b0b0c8; }
+
+.factors { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.factor { background: var(--s2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
+.fkey { font-family: 'JetBrains Mono', monospace; font-size: 0.5rem; color: var(--muted); letter-spacing: 1.5px; margin-bottom: 3px; text-transform: uppercase; }
+.fval { font-size: 0.77rem; color: var(--text); }
+
+.warn-box { background: rgba(212,85,85,0.08); border: 1px solid rgba(212,85,85,0.2); border-radius: 8px; padding: 10px 13px; font-size: 0.79rem; color: #d48888; line-height: 1.5; }
+
+.tips { display: flex; flex-direction: column; gap: 6px; }
+.tip { display: flex; gap: 9px; font-size: 0.79rem; color: #8888a8; line-height: 1.5; }
+.tip-dot { color: var(--gold); flex-shrink: 0; }
+
+/* ── TOURNAMENT RESULT ── */
+.tourn-card {
+  background: var(--s1);
+  border: 1px solid rgba(139,92,246,0.3);
+  border-radius: 14px;
+  overflow: hidden;
+  animation: up 0.25s ease;
+}
+
+.tourn-header {
+  background: rgba(139,92,246,0.08);
+  border-bottom: 1px solid rgba(139,92,246,0.2);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tourn-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: 3px;
+  color: #a78bfa;
+}
+.pressure-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  padding: 3px 10px;
+  border-radius: 20px;
+  letter-spacing: 1px;
+  border: 1px solid;
+}
+.pressure-LOW { color: var(--green); border-color: rgba(72,168,104,0.4); background: rgba(72,168,104,0.08); }
+.pressure-MEDIUM { color: var(--gold2); border-color: rgba(212,160,64,0.4); background: rgba(212,160,64,0.08); }
+.pressure-HIGH { color: var(--red); border-color: rgba(212,85,85,0.4); background: rgba(212,85,85,0.08); }
+.pressure-CRITICAL { color: #ff6060; border-color: rgba(255,96,96,0.5); background: rgba(255,96,96,0.1); animation: critblink 1s ease infinite; }
+@keyframes critblink { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+.tourn-body { padding: 13px 15px; display: flex; flex-direction: column; gap: 12px; }
+
+.strategy-box {
+  background: rgba(139,92,246,0.06);
+  border: 1px solid rgba(139,92,246,0.15);
+  border-radius: 10px;
+  padding: 13px;
+}
+.strategy-label { font-family: 'JetBrains Mono', monospace; font-size: 0.52rem; color: #a78bfa; letter-spacing: 1.5px; margin-bottom: 6px; text-transform: uppercase; }
+.strategy-text { font-size: 0.87rem; line-height: 1.65; color: #c0b8e0; }
+
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.stat-chip { background: var(--s2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
+.stat-key { font-family: 'JetBrains Mono', monospace; font-size: 0.5rem; color: var(--muted); letter-spacing: 1.5px; margin-bottom: 3px; text-transform: uppercase; }
+.stat-val { font-size: 0.78rem; color: var(--text); font-weight: 500; }
+
+.actions-now {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.actions-label { font-family: 'JetBrains Mono', monospace; font-size: 0.52rem; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; }
+.action-item { display: flex; gap: 9px; font-size: 0.81rem; color: #a0a0c0; line-height: 1.5; }
+.action-bullet { color: #a78bfa; flex-shrink: 0; font-weight: 700; }
+
+.opponent-box {
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 13px;
+}
+.opp-label { font-family: 'JetBrains Mono', monospace; font-size: 0.52rem; color: var(--muted); letter-spacing: 1.5px; margin-bottom: 7px; text-transform: uppercase; }
+.opp-text { font-size: 0.8rem; color: #9898b8; line-height: 1.6; }
+
+/* HISTORY */
+.history { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 2px; }
+.hchip { font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; padding: 3px 9px; border-radius: 20px; border: 1px solid var(--border); color: var(--muted); }
+.hchip.FOLD { border-color: rgba(212,85,85,0.3); color: var(--red); }
+.hchip.CALL { border-color: rgba(74,128,212,0.3); color: var(--blue); }
+.hchip.RAISE,.hchip.BET { border-color: rgba(72,168,104,0.3); color: var(--green); }
+.hchip.SHOVE { border-color: rgba(212,160,64,0.3); color: var(--gold2); }
+.hchip.TOURNEY { border-color: rgba(139,92,246,0.3); color: #a78bfa; }
+
+.err-box { background: rgba(212,85,85,0.07); border: 1px solid rgba(212,85,85,0.2); border-radius: 12px; padding: 16px; text-align: center; font-size: 0.82rem; color: #d48888; line-height: 1.6; }
+
+::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">♠ POKER ADVISOR</div>
+  <div class="speed-badge">⚡ HAIKU FAST</div>
+</header>
+
+<main>
+
+  <!-- MODE TABS -->
+  <div class="mode-tabs">
+    <div class="mode-tab active" id="tabHand" onclick="setMode('hand')">
+      <div class="tab-icon">🃏</div>
+      <div class="tab-label">HAND</div>
+      <div class="tab-sub">Aktuelle Hand<br>analysieren</div>
+    </div>
+    <div class="mode-tab tournament" id="tabTourney" onclick="setMode('tourney')">
+      <div class="tab-icon">🏆</div>
+      <div class="tab-label">TURNIER</div>
+      <div class="tab-sub">Status & Strategie<br>einschätzen</div>
+    </div>
+  </div>
+
+  <!-- CAMERA BUTTON -->
+  <button class="cam-btn hand" id="camBtn" onclick="document.getElementById('fileInput').click()">
+    <span>📷</span>
+    <span id="camLabel">HAND FOTOGRAFIEREN</span>
+  </button>
+  <input type="file" id="fileInput" accept="image/*" capture="environment" onchange="onPhoto(event)">
+
+  <!-- PREVIEW -->
+  <div class="preview-wrap" id="previewWrap">
+    <img id="previewImg" alt="">
+    <div class="preview-overlay">
+      <button class="pbtn" onclick="clearPhoto()">✕</button>
+      <button class="pbtn go" id="goBtn" onclick="analyze()">▶ ANALYSE</button>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result-area" id="resultArea">
+    <div class="idle-state">
+      <div class="idle-suit">♠</div>
+      <div class="idle-msg">Modus wählen →<br>Foto machen →<br>Analyse in ~3 Sek</div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+let imgBase64 = null;
+let imgType = 'image/jpeg';
+let mode = 'hand'; // 'hand' or 'tourney'
+let history = [];
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('tabHand').classList.toggle('active', m === 'hand');
+  document.getElementById('tabTourney').classList.toggle('active', m === 'tourney');
+
+  const btn = document.getElementById('camBtn');
+  const goBtn = document.getElementById('goBtn');
+  if (m === 'hand') {
+    btn.className = 'cam-btn hand';
+    btn.innerHTML = '<span>🃏</span><span>HAND FOTOGRAFIEREN</span>';
+    goBtn.className = 'pbtn go';
+  } else {
+    btn.className = 'cam-btn tournament';
+    btn.innerHTML = '<span>🏆</span><span>TURNIER FOTOGRAFIEREN</span>';
+    goBtn.className = 'pbtn go tournament';
+  }
+  clearPhoto();
+}
+
+function onPhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  imgType = file.type || 'image/jpeg';
+  const reader = new FileReader();
+  reader.onload = ev => {
+    imgBase64 = ev.target.result.split(',')[1];
+    document.getElementById('previewImg').src = ev.target.result;
+    document.getElementById('previewWrap').classList.add('visible');
+    document.getElementById('resultArea').innerHTML = `
+      <div class="idle-state">
+        <div class="idle-suit" style="font-size:1.5rem;opacity:0.3">▶</div>
+        <div class="idle-msg">Foto bereit —<br>Analyse starten!</div>
+      </div>`;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+function clearPhoto() {
+  imgBase64 = null;
+  document.getElementById('previewWrap').classList.remove('visible');
+  document.getElementById('previewImg').src = '';
+  document.getElementById('resultArea').innerHTML = `
+    <div class="idle-state">
+      <div class="idle-suit">♠</div>
+      <div class="idle-msg">Modus wählen →<br>Foto machen →<br>Analyse in ~3 Sek</div>
+    </div>`;
+}
+
+async function analyze() {
+  if (!imgBase64) return;
+  document.getElementById('goBtn').disabled = true;
+
+  const isTourney = mode === 'tourney';
+
+  document.getElementById('resultArea').innerHTML = `
+    <div class="loading-state">
+      <div class="spinner${isTourney ? ' tournament' : ''}"></div>
+      <div class="loading-txt">${isTourney ? 'TURNIER ANALYSE...' : 'HAND ANALYSE...'}</div>
+    </div>`;
+
+  const prompt = isTourney ? `Du bist ein erfahrener MTT-Poker-Coach.
+
+Analysiere diesen GGPoker Screenshot — es zeigt den Turnierstatus, Lobby, Spielerübersicht oder meinen aktuellen Stand.
+
+Lies alle sichtbaren Infos:
+- Mein Stack und Position im Feld
+- Spieler noch im Turnier / gesamt
+- Blindstruktur / Level / Zeit
+- Preisgeld-Struktur falls sichtbar
+- Bubble-Nähe oder ITM-Status
+- Durchschnitts-Stack falls sichtbar
+- Sichtbare Gegner-Stacks
+
+Gib mir eine strategische Lageeinschätzung. Antworte NUR als reines JSON, kein Markdown:
+{
+  "phase": "Early|Mid|Late|Bubble|ITM|Final Table",
+  "stack_pressure": "LOW|MEDIUM|HIGH|CRITICAL",
+  "strategy": "Konkrete strategische Empfehlung was ich JETZT tun soll, 3-4 Sätze auf Deutsch",
+  "stats": [
+    {"key": "MEIN STACK", "val": "..."},
+    {"key": "M-ZONE", "val": "..."},
+    {"key": "STACK VS AVG", "val": "..."},
+    {"key": "SPIELER NOCH", "val": "..."}
+  ],
+  "actions": ["Konkrete Handlungsanweisung 1", "Konkrete Handlungsanweisung 2", "Konkrete Handlungsanweisung 3"],
+  "opponents": "Kurze Einschätzung der Gegner-Situation am Tisch falls erkennbar"
+}` 
+  : `Du bist ein erfahrener Poker-Coach für Online-Turniere (MTTs/SNGs).
+
+Analysiere dieses GGPoker-Foto der aktuellen Hand. Lies:
+- Hero's Karten
+- Stack-Größen (BB)
+- Positionen
+- Action vor Hero
+- Pot-Größe
+- Board falls sichtbar
+- Blindstruktur / Stage
+
+Antworte NUR als reines JSON, kein Markdown:
+{
+  "action": "FOLD|CALL|RAISE|SHOVE|CHECK|BET",
+  "confidence": 80,
+  "reasoning": "2-3 Sätze direkte Begründung auf Deutsch",
+  "factors": [
+    {"key": "HAND", "val": "..."},
+    {"key": "STACK", "val": "..."},
+    {"key": "POSITION", "val": "..."},
+    {"key": "STAGE", "val": "..."}
+  ],
+  "warning": "Wichtige Warnung oder null",
+  "tips": ["Tipp 1", "Tipp 2"]
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 900,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: imgType, data: imgBase64 } },
+            { type: 'text', text: prompt }
+          ]
+        }]
+      })
+    });
+
+    const data = await res.json();
+    const raw = data.content?.map(i => i.text || '').join('') || '';
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const r = JSON.parse(clean);
+
+    if (isTourney) {
+      history.unshift('TOURNEY');
+      renderTourney(r);
+    } else {
+      history.unshift(r.action);
+      renderHand(r);
+    }
+    if (history.length > 6) history.pop();
+
+  } catch(err) {
+    document.getElementById('resultArea').innerHTML = `
+      <div class="err-box">
+        Fehler bei der Analyse.<br>
+        <span style="opacity:0.6;font-size:0.72rem">${err.message}</span>
+      </div>`;
+    console.error(err);
+  } finally {
+    document.getElementById('goBtn').disabled = false;
+  }
+}
+
+function renderHand(r) {
+  const ac = r.action || 'CHECK';
+  document.getElementById('resultArea').innerHTML = `
+    <div class="hand-card">
+      <div class="action-row">
+        <div class="action-word A-${ac}">${ac}</div>
+        <div class="conf-col">
+          <div class="conf-lbl">CONFIDENCE</div>
+          <div class="conf-bar"><div class="conf-fill" style="width:${r.confidence}%"></div></div>
+          <div class="conf-num">${r.confidence}%</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="reasoning">${r.reasoning}</div>
+        <div class="factors">
+          ${r.factors.map(f => `
+            <div class="factor">
+              <div class="fkey">${f.key}</div>
+              <div class="fval">${f.val}</div>
+            </div>`).join('')}
+        </div>
+        ${r.warning ? `<div class="warn-box">⚠ ${r.warning}</div>` : ''}
+        ${r.tips?.length ? `
+          <div class="tips">
+            ${r.tips.map(t => `<div class="tip"><span class="tip-dot">▸</span><span>${t}</span></div>`).join('')}
+          </div>` : ''}
+      </div>
+    </div>
+    ${renderHistory()}`;
+}
+
+function renderTourney(r) {
+  document.getElementById('resultArea').innerHTML = `
+    <div class="tourn-card">
+      <div class="tourn-header">
+        <div class="tourn-title">📊 ${r.phase || 'TURNIER'} ANALYSE</div>
+        <div class="pressure-badge pressure-${r.stack_pressure}">${r.stack_pressure}</div>
+      </div>
+      <div class="tourn-body">
+        <div class="strategy-box">
+          <div class="strategy-label">DEINE STRATEGIE JETZT</div>
+          <div class="strategy-text">${r.strategy}</div>
+        </div>
+        <div class="stats-grid">
+          ${r.stats.map(s => `
+            <div class="stat-chip">
+              <div class="stat-key">${s.key}</div>
+              <div class="stat-val">${s.val}</div>
+            </div>`).join('')}
+        </div>
+        <div class="actions-now">
+          <div class="actions-label">KONKRETE SCHRITTE</div>
+          ${r.actions.map(a => `
+            <div class="action-item">
+              <span class="action-bullet">▸</span>
+              <span>${a}</span>
+            </div>`).join('')}
+        </div>
+        ${r.opponents ? `
+          <div class="opponent-box">
+            <div class="opp-label">GEGNER AM TISCH</div>
+            <div class="opp-text">${r.opponents}</div>
+          </div>` : ''}
+      </div>
+    </div>
+    ${renderHistory()}`;
+}
+
+function renderHistory() {
+  if (history.length < 2) return '';
+  return `<div class="history">
+    ${history.map((a,i) => `<span class="hchip ${a}">${i===0?'● ':''}${a}</span>`).join('')}
+  </div>`;
+}
+</script>
+</body>
+</html>
